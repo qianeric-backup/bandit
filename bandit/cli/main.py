@@ -667,12 +667,17 @@ def main():
     # initiate file discovery step within Bandit Manager
     b_mgr.discover_files(args.targets, args.recursive, args.excluded_paths)
 
+    if not any(os.path.isfile(fname) for fname in b_mgr.files_list):
+        LOG.error("No files to scan, please check the paths in the arguments.")
+        sys.exit(2)
+
     if not b_mgr.b_ts.tests:
         LOG.error("No tests would be run, please check the profile.")
         sys.exit(2)
 
     # initiate execution of tests within Bandit Manager
     b_mgr.run_tests()
+
     LOG.debug(b_mgr.b_ma)
     LOG.debug(b_mgr.metrics)
 

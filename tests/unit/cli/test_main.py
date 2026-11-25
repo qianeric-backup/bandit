@@ -201,6 +201,9 @@ class BanditCLIMainTests(testtools.TestCase):
         os.chdir(temp_directory)
         with open("bandit.yaml", "w") as fd:
             fd.write(bandit_config_content)
+        # the target must exist: bandit now exits with 2 when nothing is scanned
+        with open("test", "w") as fd:
+            fd.write("import os\n")
         with mock.patch(
             "bandit.cli.main._get_options_from_ini"
         ) as mock_get_opts:
@@ -217,6 +220,23 @@ class BanditCLIMainTests(testtools.TestCase):
                     str(err_mock.call_args[0][0]),
                     "No tests would be run, please check the profile.",
                 )
+
+    @mock.patch(
+        "sys.argv", ["bandit", "-c", "bandit.yaml", "does-not-exist.py"]
+    )
+    def test_main_no_files_to_scan(self):
+        # Test that bandit exits when none of the targets could be read
+        temp_directory = self.useFixture(fixtures.TempDir()).path
+        os.chdir(temp_directory)
+        with open("bandit.yaml", "w") as fd:
+            fd.write(bandit_config_content)
+        # assert a SystemExit with code 2
+        with mock.patch("bandit.cli.main.LOG.error") as err_mock:
+            self.assertRaisesRegex(SystemExit, "2", bandit.main)
+            self.assertEqual(
+                str(err_mock.call_args[0][0]),
+                "No files to scan, please check the paths in the arguments.",
+            )
 
     @mock.patch(
         "sys.argv", ["bandit", "-c", "bandit.yaml", "-p", "bad", "test"]
@@ -287,6 +307,9 @@ class BanditCLIMainTests(testtools.TestCase):
         os.chdir(temp_directory)
         with open("bandit.yaml", "w") as fd:
             fd.write(bandit_config_content)
+        # the target must exist: bandit now exits with 2 when nothing is scanned
+        with open("test", "w") as fd:
+            fd.write("import os\n")
         with mock.patch(
             "bandit.core.manager.BanditManager.results_count"
         ) as mock_mgr_results_ct:
@@ -303,6 +326,9 @@ class BanditCLIMainTests(testtools.TestCase):
         os.chdir(temp_directory)
         with open("bandit.yaml", "w") as fd:
             fd.write(bandit_config_content)
+        # the target must exist: bandit now exits with 2 when nothing is scanned
+        with open("test", "w") as fd:
+            fd.write("import os\n")
         with mock.patch(
             "bandit.core.manager.BanditManager.results_count"
         ) as mock_mgr_results_ct:
@@ -320,6 +346,9 @@ class BanditCLIMainTests(testtools.TestCase):
         os.chdir(temp_directory)
         with open("bandit.yaml", "w") as fd:
             fd.write(bandit_config_content)
+        # the target must exist: bandit now exits with 2 when nothing is scanned
+        with open("test", "w") as fd:
+            fd.write("import os\n")
         with mock.patch(
             "bandit.core.manager.BanditManager.results_count"
         ) as mock_mgr_results_ct:
