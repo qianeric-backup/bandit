@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib
 import logging
+import os
+import tempfile
 from unittest import mock
 
 import testtools
@@ -85,3 +87,58 @@ class BanditConfigGeneratorTests(testtools.TestCase):
             # The get_config_settings function should have been called
             self.assertTrue(mock_config_settings.called)
             self.assertEqual(0, return_value)
+
+    @mock.patch("sys.argv", ["bandit-config-generator"])
+    def test_main_unwritable_output_exits_2(self):
+        # A profile that cannot be written must not be reported as success.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_file = os.path.join(tmpdir, "missing-dir", "profile.yaml")
+            with mock.patch(
+                "sys.argv",
+                ["bandit-config-generator", "-o", output_file],
+            ):
+                self.assertRaisesRegex(
+                    SystemExit, r"^2$", config_generator.main
+                )
+            self.assertFalse(os.path.exists(output_file))
+
+    @mock.patch("sys.argv", ["bandit-config-generator"])
+    def test_main_unknown_test_id_exits_2(self):
+        # An unknown test ID is a usage error, not a successful run.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_file = os.path.join(tmpdir, "profile.yaml")
+            with mock.patch(
+                "sys.argv",
+                ["bandit-config-generator", "-t", "B999", "-o", output_file],
+            ):
+                self.assertRaisesRegex(
+                    SystemExit, r"^2$", config_generator.main
+                )
+
+    @mock.patch("sys.argv", ["bandit-config-generator"])
+    def test_main_unknown_skip_id_exits_2(self):
+        # Same for --skip.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_file = os.path.join(tmpdir, "profile.yaml")
+            with mock.patch(
+                "sys.argv",
+                ["bandit-config-generator", "-s", "B999", "-o", output_file],
+            ):
+                self.assertRaisesRegex(
+                    SystemExit, r"^2$", config_generator.main
+                )
+
+    @mock.patch("sys.argv", ["bandit-config-generator"])
+    def test_main_writes_profile_and_returns_0(self):
+        # The happy path keeps returning 0 and writes a non-empty profile.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_file = os.path.join(tmpdir, "profile.yaml")
+            with mock.patch(
+                "sys.argv",
+                ["bandit-config-generator", "-o", output_file],
+            ):
+                self.assertEqual(0, config_generator.main())
+            with open(output_file) as f:
+                self.assertIn(
+                    "### Bandit config file generated from:", f.read()
+                )
